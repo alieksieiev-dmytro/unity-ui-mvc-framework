@@ -1,19 +1,103 @@
 # Unity UI MVC Framework
 
-Prepared source for the private repository `alieksieiev-dmytro/unity-ui-mvc-framework`.
+A Unity package for managing game UI with the **Model–View–Controller** pattern and **Zenject** dependency injection. It handles a persistent UI root, cached screens, passive HUDs, a window stack with focus restoration, and scoped screen lifetimes. Each game only writes its own screens.
 
-This repository contains one package, `com.alieksieiev.ui` version `0.1.0`: persistent MVC screens, passive HUDs, stacked windows, ownership scopes, UI input, and reusable setup assets. Public namespace: `UI`. Runtime assembly: `Alieksieiev.UI`.
+Package: `com.alieksieiev.ui` · Version: **0.1.0** · Namespace: `UI`
 
-Input-action assets are supplied by each game. This repository contains no `.inputactions` asset. Assign a game-owned asset with the required UI map to `UIFrameworkInstaller`; the root prefab has no actions asset assigned.
+## Features
 
-Zenject is required and installed separately by each consuming game. This repository does not contain or automatically install Zenject source, DLLs, editor tools, or optional extras. Keep an existing compatible installation in place. The supported baseline is Zenject 9.2.0, Unity 6000.0.58f2, uGUI 2.0.0, and Input System 1.14.2.
+- **MVC screens.** Each screen is a plain C# controller with a typed model and a view prefab. Zenject creates and injects all three.
+- **HUDs and windows.** HUDs are passive and never block input. Windows stack on top, and only the top window receives input and **Cancel**.
+- **Caching.** A screen is created on first open and reused afterwards. Reopening a closed screen resets its model.
+- **Focus restoration.** When the top window closes, the window below gets its previous selection back.
+- **Scoped lifetimes.** Screens registered globally (ProjectContext) survive scene changes. Screens registered per scene (SceneContext) are cleaned up when the scene unloads.
+- **Persistent root.** One UI root with its own EventSystem lives under Zenject's ProjectContext.
+- **UI input isolation.** The framework uses its own copy of the game's UI action map and never touches gameplay input.
+- **Decoupled gameplay.** `WindowStackChanged` and `HasOpenWindows` let the game decide what happens when a window opens (pause, show the cursor, block player input).
 
-Read [the numbered installation and maintenance guide](Packages/com.alieksieiev.ui/Documentation~/GettingStarted.md) for prerequisites, the single framework manifest entry, ProjectContext setup, scene ownership, registration, customization, upgrades, and rollback. No demo screens, example scenes, or sample projects are included.
+## Requirements
 
-## Release preparation
+- Unity **6000.0.58f2** (the supported baseline)
+- uGUI 2.0.0 and Input System 1.14.2 (installed automatically as dependencies)
+- **Zenject 9.2.0** (Extenject), installed separately by the game
 
-The UI-only package and `v0.1.0` tag are prepared locally. Nothing has been pushed. Blacksmith still uses its embedded UI package and an independent game-owned Zenject installation; switching the UI to a published Git dependency requires separate authorization.
+## Installation
 
-Read [the release record](RELEASE.md) for the source revision, static checks, and verification limits. Package Manager resolution, Unity import, visuals, and actual scene transitions remain unverified.
+1. Install Zenject in your project if it isn't there yet.
+2. Add the package to `Packages/manifest.json`:
 
-The UI source is private; see its [license notice](Packages/com.alieksieiev.ui/LICENSE.md). Zenject's license stays with the consuming game's independent installation.
+```json
+{
+  "dependencies": {
+    "com.alieksieiev.ui": "https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git?path=/Packages/com.alieksieiev.ui#v0.1.0"
+  }
+}
+```
+
+3. Add `UIFrameworkInstaller` to your `ProjectContext` prefab. Assign the package's `UIRoot` prefab and your game's Input Actions asset, which needs a `UI` action map.
+
+The [setup guide](Packages/com.alieksieiev.ui/Documentation~/GettingStarted.md) covers every step in detail, including scene scopes, required input actions and troubleshooting.
+
+## Quick start
+
+Define a model, a view and a controller:
+
+```csharp
+using UI;
+
+public class PauseModel : IUIScreenModel
+{
+    public void Reset() { }
+}
+
+public class PauseView : UIWindowView { }
+
+public class PauseController : UIWindowController
+{
+    public PauseController(PauseModel model, PauseView view) : base(model, view) { }
+
+    protected override void OnOpen()  { /* subscribe to game events */ }
+    protected override void OnClose() { /* unsubscribe */ }
+
+    public override void HandleCancel() => RequestClose();
+}
+```
+
+Register it once, then open it from anywhere:
+
+```csharp
+// In a startup service that receives UIScreenScope by injection
+screens.RegisterWindow<PauseModel, PauseView, PauseController>(pausePrefab);
+
+// Anywhere that receives IUIService by injection
+ui.Open<PauseController>();
+ui.Close<PauseController>();
+```
+
+For screens that belong to one scene, call `UISceneInstaller.Install(Container)` in that scene's installer and register them there. They are cleaned up automatically when the scene ends.
+
+## API overview
+
+| Type | Purpose |
+|---|---|
+| `IUIService` | `Open`, `Close` and `IsOpen` for screens; `HasOpenWindows` and the `WindowStackChanged` event |
+| `UIScreenScope` | Registers HUDs and windows for a project or scene scope |
+| `UIHudController` / `UIHudView` | Base classes for passive HUDs |
+| `UIWindowController` / `UIWindowView` | Base classes for stacked, interactive windows |
+| `IUIScreenModel` | A screen model; `Reset()` runs whenever a closed screen reopens |
+| `UIFrameworkInstaller` | Installs the persistent root (on ProjectContext) |
+| `UISceneInstaller` | Creates a scene-local screen scope |
+
+## Limitations
+
+- Canvas-based uGUI only. UI Toolkit isn't supported.
+- One controller instance per controller type across the application.
+- No runtime key rebinding or per-player device ownership yet.
+
+## Background
+
+I extracted this framework from one of my own games in development, so that other projects can reuse the same UI layer instead of rebuilding screen management each time.
+
+## License
+
+© 2026 Dmytro Alieksieiev. All rights reserved. See [LICENSE](Packages/com.alieksieiev.ui/LICENSE.md). Zenject keeps its own license.
