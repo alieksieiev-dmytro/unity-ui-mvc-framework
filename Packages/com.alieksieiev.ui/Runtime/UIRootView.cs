@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 namespace UI
 {
@@ -21,6 +22,7 @@ namespace UI
         {
             Canvas canvas = GetComponent<Canvas>();
             if (canvas == null || !canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                || GetComponent<GraphicRaycaster>() == null
                 || _huds == null || _windows == null || _huds == _windows
                 || _huds.parent != transform || _windows.parent != transform
                 || _huds.GetSiblingIndex() >= _windows.GetSiblingIndex()
@@ -28,7 +30,7 @@ namespace UI
                 || !_eventSystem.transform.IsChildOf(transform)
                 || _eventSystem.gameObject != _inputModule.gameObject)
             {
-                throw new InvalidOperationException("UI root requires an overlay Canvas, HUDs below Windows, and an EventSystem with its input module.");
+                throw new InvalidOperationException("UI root requires an overlay Canvas with a GraphicRaycaster, HUDs below Windows, and an EventSystem with its input module.");
             }
         }
     }

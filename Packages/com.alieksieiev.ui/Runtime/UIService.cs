@@ -99,7 +99,7 @@ namespace UI
             }
             else
             {
-                controller.View.SetInteraction(false);
+                RefreshHuds();
             }
 
             return (TController)controller;
@@ -240,21 +240,37 @@ namespace UI
 
         private void RememberSelection()
         {
-            if (HasOpenWindows && _eventSystem != null)
+            if (!HasOpenWindows || _eventSystem == null)
             {
-                UIWindowController top = _windows[_windows.Count - 1];
-                top.SelectedObject = _eventSystem.currentSelectedGameObject;
+                return;
+            }
+
+            GameObject selected = _eventSystem.currentSelectedGameObject;
+            _windows[_windows.Count - 1].SelectedObject = null;
+            foreach (UIWindowController window in _windows)
+            {
+                if (selected != null && selected.transform.IsChildOf(window.View.transform))
+                {
+                    window.SelectedObject = selected;
+                }
             }
         }
 
         private void RefreshWindows()
         {
-            for (int i = 0; i < _windows.Count; i++)
+            foreach (UIWindowController window in _windows)
             {
-                _windows[i].View.transform.SetAsLastSibling();
-                _windows[i].View.SetInteraction(i == _windows.Count - 1);
+                window.View.transform.SetAsLastSibling();
             }
 
+            bool isBlocked = false;
+            for (int i = _windows.Count - 1; i >= 0; i--)
+            {
+                _windows[i].View.SetInteraction(!isBlocked);
+                isBlocked |= _windows[i].WindowView.IsModal;
+            }
+
+            RefreshHuds();
             if (_eventSystem == null)
             {
                 return;
@@ -268,6 +284,18 @@ namespace UI
                 if (IsSelectable(selected, top))
                 {
                     _eventSystem.SetSelectedGameObject(selected);
+                }
+            }
+        }
+
+        private void RefreshHuds()
+        {
+            bool isBlocked = _windows.Exists(window => window.WindowView.IsModal);
+            foreach (UIScreenController controller in _cache.Values)
+            {
+                if (controller is UIHudController hud && hud.IsOpen && hud.View != null)
+                {
+                    hud.View.SetInteraction(hud.IsInteractive && !isBlocked);
                 }
             }
         }

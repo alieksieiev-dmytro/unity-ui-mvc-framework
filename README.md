@@ -1,13 +1,14 @@
 # Unity UI MVC Framework
 
-A Unity package for managing game UI with the **Model–View–Controller** pattern and **Zenject** dependency injection. It handles a persistent UI root, cached screens, passive HUDs, a window stack with focus restoration, and scoped screen lifetimes. Each game only writes its own screens.
+A Unity package for managing game UI with the **Model–View–Controller** pattern and **Zenject** dependency injection. It handles a persistent UI root, cached screens, passive or interactive HUDs, a window stack with focus restoration, and scoped screen lifetimes. Each game only writes its own screens.
 
-Package: `com.alieksieiev.ui` · Version: **0.1.0** · Namespace: `UI`
+Package: `com.alieksieiev.ui` · Version: **0.2.0** · Namespace: `UI`
 
 ## Features
 
 - **MVC screens.** Each screen is a plain C# controller with a typed model and a view prefab. Zenject creates and injects all three.
-- **HUDs and windows.** HUDs are passive and never block input. Windows stack on top, and only the top window receives input and **Cancel**.
+- **HUDs and windows.** HUDs are passive by default and can opt in to input. Windows stack on top, and the top window receives **Cancel**.
+- **Modal and side-by-side windows.** A modal window (the default) blocks every window and HUD below it. Windows that aren't modal receive input together, such as a shop next to an inventory.
 - **Caching.** A screen is created on first open and reused afterwards. Reopening a closed screen resets its model.
 - **Focus restoration.** When the top window closes, the window below gets its previous selection back.
 - **Scoped lifetimes.** Screens registered globally (ProjectContext) survive scene changes. Screens registered per scene (SceneContext) are cleaned up when the scene unloads.
@@ -29,7 +30,7 @@ Package: `com.alieksieiev.ui` · Version: **0.1.0** · Namespace: `UI`
 ```json
 {
   "dependencies": {
-    "com.alieksieiev.ui": "https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git?path=/Packages/com.alieksieiev.ui#v0.1.0"
+    "com.alieksieiev.ui": "https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git?path=/Packages/com.alieksieiev.ui#v0.2.0"
   }
 }
 ```
@@ -82,8 +83,8 @@ For screens that belong to one scene, call `UISceneInstaller.Install(Container)`
 |---|---|
 | `IUIService` | `Open`, `Close` and `IsOpen` for screens; `HasOpenWindows` and the `WindowStackChanged` event |
 | `UIScreenScope` | Registers HUDs and windows for a project or scene scope |
-| `UIHudController` / `UIHudView` | Base classes for passive HUDs |
-| `UIWindowController` / `UIWindowView` | Base classes for stacked, interactive windows |
+| `UIHudController` / `UIHudView` | Base classes for HUDs, passive unless **Is Interactive** is on |
+| `UIWindowController` / `UIWindowView` | Base classes for stacked windows, modal unless **Is Modal** is off |
 | `IUIScreenModel` | A screen model; `Reset()` runs whenever a closed screen reopens |
 | `UIFrameworkInstaller` | Installs the persistent root (on ProjectContext) |
 | `UISceneInstaller` | Creates a scene-local screen scope |

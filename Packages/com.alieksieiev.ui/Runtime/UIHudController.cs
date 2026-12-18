@@ -5,5 +5,7 @@ namespace UI
         protected UIHudController(IUIScreenModel model, UIHudView view) : base(model, view)
         {
         }
+
+        internal bool IsInteractive => ((UIHudView)View).IsInteractive;
     }
 }

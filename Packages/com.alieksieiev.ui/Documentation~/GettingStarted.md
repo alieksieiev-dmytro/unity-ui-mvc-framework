@@ -4,7 +4,7 @@
 
 A Unity package is a versioned folder of reusable code and assets. A game's `Packages/manifest.json` tells Unity which packages to install. Each package's own `package.json` identifies it and lists its package-managed dependencies.
 
-This private repository contains one package: `Packages/com.alieksieiev.ui`, version `0.1.0`. The repository's `v0.1.0` tag identifies the reviewed UI snapshot. Zenject source, binaries, editor tools, and optional extras are not included in this repository.
+This private repository contains one package: `Packages/com.alieksieiev.ui`, version `0.2.0`. The repository's `v0.2.0` tag identifies the reviewed UI snapshot. Zenject source, binaries, editor tools, and optional extras are not included in this repository.
 
 The package's public namespace is `UI`; the assembly name is `Alieksieiev.UI`. Use `using global::UI;` in a game that already has a namespace named `UI` beneath its own namespace.
 
@@ -19,7 +19,7 @@ The initial release is prepared locally. The Git URL below is an installation in
 1. Install Git for Windows and ensure `git --version` works in a new terminal.
 2. Ensure your GitHub account has read access to `alieksieiev-dmytro/unity-ui-mvc-framework`.
 3. Authenticate Git outside Unity using Git Credential Manager. Unity Package Manager cannot interactively ask for GitHub credentials.
-4. After publication, run `git ls-remote https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git refs/tags/v0.1.0`. It should return the release commit and tag reference.
+4. After publication, run `git ls-remote https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git refs/tags/v0.2.0`. It should return the release commit and tag reference.
 5. Never place passwords or access tokens in manifest URLs or commit them to either repository. Another computer or build machine needs its own Git authentication.
 
 See [Unity's Git package and authentication documentation](https://docs.unity3d.com/6000.0/Documentation/Manual/upm-git.html).
@@ -44,7 +44,7 @@ After installing Zenject, close Unity and open the game's `Packages/manifest.jso
 ```json
 {
   "dependencies": {
-    "com.alieksieiev.ui": "https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git?path=/Packages/com.alieksieiev.ui#v0.1.0"
+    "com.alieksieiev.ui": "https://github.com/alieksieiev-dmytro/unity-ui-mvc-framework.git?path=/Packages/com.alieksieiev.ui#v0.2.0"
   }
 }
 ```
@@ -67,7 +67,7 @@ Let Unity maintain `Packages/packages-lock.json` when it resolves dependencies, 
 
 At runtime the installer creates the root as a child of the persistent ProjectContext. Do not also place the root in a scene or add another DontDestroyOnLoad owner. The framework installer rejects installation outside ProjectContext or a second local installation.
 
-The supplied root uses a screen-space overlay Canvas, a 1920x1080 scaling reference, HUDs below Windows, and an input module that starts disabled until the framework configures it.
+The supplied root uses a screen-space overlay Canvas, a 1920x1080 scaling reference, HUDs below Windows, a `GraphicRaycaster`, and an input module that starts disabled until the framework configures it. The root raycaster is required: without it, uGUI gives a click on overlapping screens to whichever opened first.
 
 ## 6. Choose each screen's owner
 
@@ -95,7 +95,18 @@ The package intentionally supplies no example screens or scenes. A game supplies
 - Subscribe to game events in `OnOpen`; unsubscribe in `OnClose`. Use `OnDispose` for additional final cleanup.
 - Call protected `RequestClose()` from a controller to ask the service to close it. Override `HandleCancel()` in a window controller to define dismissal behavior. Its default implementation does nothing.
 
-Screen prefabs must start inactive. Their root view requires Canvas and CanvasGroup, inherited Canvas sorting, and normal parent CanvasGroup behavior. A window additionally needs GraphicRaycaster and a direct, full-screen background Image assigned to its view; its optional default Selectable must be inside that window. HUDs are passive: their graphics do not intercept input.
+Screen prefabs must start inactive. Their root view requires Canvas and CanvasGroup, inherited Canvas sorting, and normal parent CanvasGroup behavior. A window additionally needs GraphicRaycaster; its optional default Selectable must be inside that window.
+
+Two settings on the root view decide who receives input:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| **Is Modal** on a window view | On | Blocks every window and HUD below it. Needs a direct, full-screen background Image assigned to the view. |
+| **Is Interactive** on a HUD view | Off | Lets the HUD receive input while no modal window is open. Needs a GraphicRaycaster on the HUD root. |
+
+Turn **Is Modal** off for windows used side by side, such as a shop and an inventory. They don't need a background, and a full-screen one would cover the windows below.
+
+Passive HUDs have their graphics' Raycast Target turned off by the framework. Interactive HUDs keep the prefab's values, so leave Raycast Target on only where the HUD should catch the pointer. Set Navigation to None on HUD buttons that shouldn't take part in keyboard or gamepad navigation.
 
 Inject `UIScreenScope` into the owning startup service. Its registration operations are:
 
@@ -114,7 +125,7 @@ If the game uses its own assembly definition, add references to `Alieksieiev.UI`
 
 Inject `IUIService` into game services. Use `Open<TController>()`, `Close<TController>()`, and `IsOpen<TController>()`. Open creates a screen on first use and subsequently reuses it. Close hides it without destroying it. Reopening an already open window brings it to the top; reopening a closed screen resets its model.
 
-Only the top window receives interaction and Cancel. Lower windows retain their selection for restoration. HUDs stay below windows and never block pointer input. Cancel with no open window does nothing.
+Windows receive input from the top of the stack down to the first modal window; everything below it is blocked, including interactive HUDs. Only the top window receives Cancel. Each window retains its selection, and the top window gets its selection back when the stack changes. HUDs stay below windows. Cancel with no open window does nothing.
 
 Subscribe a game-owned bridge to `WindowStackChanged`, then immediately apply `HasOpenWindows` to the game's control policy. Unsubscribe on disposal. The package does not lock the cursor, pause time, or control a player.
 
@@ -126,7 +137,7 @@ Runtime rebinding and per-player device ownership are not provided by this relea
 
 ## 9. Customize safely
 
-Create a prefab variant under the game's Assets folder to change the package root's scale settings or hierarchy configuration. Keep the required HUD/Window layer structure and EventSystem links. Assign that variant to the game's framework installer.
+Create a prefab variant under the game's Assets folder to change the package root's scale settings or hierarchy configuration. Keep the required root GraphicRaycaster, HUD/Window layer structure and EventSystem links. Assign that variant to the game's framework installer.
 
 Create and maintain input-action assets in the game's Assets folder. Assign the game-owned asset to the framework installer and change bindings there. The package root prefab has no actions asset assigned; the input service configures its disabled module from the installer at runtime.
 

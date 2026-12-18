@@ -1,0 +1,23 @@
+{
+  "name": "Alieksieiev.UI.Tests",
+  "rootNamespace": "UI.Tests",
+  "references": [
+    "Alieksieiev.UI",
+    "Alieksieiev.UI.Tests.Fixtures",
+    "Zenject",
+    "UnityEngine.UI",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

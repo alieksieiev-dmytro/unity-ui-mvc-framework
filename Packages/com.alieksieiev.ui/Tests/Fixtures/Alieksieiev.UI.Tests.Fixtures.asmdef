@@ -1,0 +1,12 @@
+{
+  "name": "Alieksieiev.UI.Tests.Fixtures",
+  "rootNamespace": "UI.Tests",
+  "references": [
+    "Alieksieiev.UI",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}
